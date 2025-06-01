@@ -250,11 +250,13 @@ def champName(champ):
             return "Master Yi"
         case "MissFortune":
             return "Miss Fortune"
-        case "Nunu&Willump":
+        case "MonkeyKing":
+            return "Wukong"
+        case "Nunu":
             return "Nunu & Willump"
         case "RekSai":
             return "Rek'Sai"
-        case "RenataGlasc":
+        case "Renata":
             return "Renata Glasc"
         case "TahmKench":
             return "Tahm Kench"
