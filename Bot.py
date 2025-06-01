@@ -53,6 +53,9 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0]}
+    if puuid == "rA8b32QDukHVCmTM71v5S2c0P4TpdiuhFVuSqewjymr9cPx6K7N13vXF1nQWK1g5EiJ4XHXU61Q_wQ":
+        tempAccountData[puuid]["dailySoloRank"] = ("EMERALD", "IV", 21)
+        tempAccountData[puuid]["dailySoloWL"] = [1,0]
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
@@ -215,7 +218,7 @@ def lpMath(rankOne, rankTwo):
     if rankOne == None or rankTwo == None:
         return 0
     metalToNumber = {"IRON": 0, "BRONZE": 400, "SILVER": 800, "GOLD": 1200, "PLATINUM": 1600, "EMERALD": 2000, "DIAMOND": 2400, "MASTER": 2800, "GRANDMASTER": 2800, "CHALLENGER": 2800}
-    numberToNumber = {"I": 0, "II": 100, "III": 200, "IV": 300}
+    numberToNumber = {"IV": 0, "III": 100, "II": 200, "I": 300}
     return (metalToNumber[rankOne[0]] + numberToNumber[rankOne[1]] + rankOne[2]) - (metalToNumber[rankTwo[0]] + numberToNumber[rankTwo[1]] + rankTwo[2])
 
 def displayRank(rank):
@@ -329,7 +332,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             title="Victory" if win else "Defeat",
             url=f"https://www.leagueofgraphs.com/match/na/{matchId[4:]}",
             description=message,
-            color=discord.Color.from_rgb(83, 207, 50) if win else discord.Color.red()
+            color=discord.Color.from_rgb(106, 212, 78) if win else discord.Color.red()
         )
         embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{ign}-{tag}")
         embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/champion/{champ}.png")
