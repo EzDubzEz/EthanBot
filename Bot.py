@@ -46,8 +46,6 @@ persistence = load_persistence()
 tempAccountData = {}
 startingDay = datetime.datetime.today()
 
-# lastSolos = {}
-# lastFlexes = {}
 def initAccountData(puuid):
     soloMatch = RiotAPI.getLatestEntry(puuid, 420)
     flexMatch = RiotAPI.getLatestEntry(puuid, 440)
@@ -366,7 +364,6 @@ async def my_repeating_task():
             if time.hour >= 4 and time.date() != startingDay.date():
                 debugPrint("Starting 24 Hour LP Update")
                 startingDay = time
-                #solobolo
                 solos = []
                 for account in accounts:
                     puuid = account[3]
