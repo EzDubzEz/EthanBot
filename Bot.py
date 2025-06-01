@@ -329,7 +329,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             title="Victory" if win else "Defeat",
             url=f"https://www.leagueofgraphs.com/match/na/{matchId[4:]}",
             description=message,
-            color=discord.Color.green() if win else discord.Color.red()
+            color=discord.Color.from_rgb(83, 207, 50) if win else discord.Color.red()
         )
         embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{ign}-{tag}")
         embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/champion/{champ}.png")
@@ -340,7 +340,7 @@ async def foundMatch(puuid, matchId, solo, channel):
 
         embed.add_field(name="Score", value=f"{kills}/{deaths}/{assists}", inline=True)
         embed.add_field(name="CS/Min", value=f"{round(creeps / duration, 1)}", inline=True)
-        embed.add_field(name="KP", value=f"{round((kills + assists) / teamKills, 3) * 100}%", inline=True)
+        embed.add_field(name="KP", value=f"{round(((kills + assists) / teamKills) * 100, 1)}%", inline=True)
         await channel.send(embed=embed)
         debugPrint("Game message sent!")
 
