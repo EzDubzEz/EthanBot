@@ -53,9 +53,6 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0]}
-    if puuid == "rA8b32QDukHVCmTM71v5S2c0P4TpdiuhFVuSqewjymr9cPx6K7N13vXF1nQWK1g5EiJ4XHXU61Q_wQ":
-        tempAccountData[puuid]["dailySoloRank"] = ("EMERALD", "IV", 21)
-        tempAccountData[puuid]["dailySoloWL"] = [1,0]
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
