@@ -12,7 +12,8 @@ def _errorHandle(url, params):
         if rtn['status']['status_code'] == 429 or rtn['status']['status_code'] == 503:
             return _errorHandle(url, params)
         else:
-            raise Exception("ERRRORR: ", rtn['status']['status_code'])
+            print("ERROR: ", rtn['status']['status_code'])
+            # raise Exception("ERRRORR: ", rtn['status']['status_code'])
     return rtn
 
 # AccountDTO
