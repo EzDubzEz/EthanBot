@@ -1,7 +1,8 @@
 import discord
 from discord.ext import commands, tasks
 import json
-import datetime
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 import os
 import RiotAPI
@@ -44,7 +45,8 @@ persistence = load_persistence()
 
 # lastSoloMatch, lastFlexMatch, lastSoloRank, lastFlexRank, dailySoloRank, dailySoloWL, dailyFlexRank, dailyFlexWL
 tempAccountData = {}
-startingDay = datetime.datetime.today()
+startingDay = datetime.now(ZoneInfo("America/New_York"))
+debugPrint(f"Starting Day is: {startingDay}")
 
 def initAccountData(puuid):
     soloMatch = RiotAPI.getLatestEntry(puuid, 420)
@@ -53,6 +55,9 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0]}
+    if puuid == "NE5b7RJQ5rzGyvnMQzB8VSqdhXYxTaGsccoVUUEDQ5Kvdkji773WmlsK0W7o64iKnfWPa9CxEGSWWw":
+        tempAccountData[puuid]["dailySoloRank"] = ("MASTER", "I", 155)
+        tempAccountData[puuid]["dailySoloWL"] = [3,4]
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
@@ -284,8 +289,10 @@ async def foundMatch(puuid, matchId, solo, channel):
     icon = participant["profileIcon"]
     win = participant["win"]
     position = participant["teamPosition"]
+    position = "SUPPORT" if position == "UTILITY" else position
     creeps = participant["neutralMinionsKilled"] + participant["totalMinionsKilled"]
-    duration = match["info"]["gameDuration"] / 60
+    duration = match["info"]["gameDuration"]
+    minutes = duration / 60
     earlyFF = participant["gameEndedInEarlySurrender"]
 
     teamId = participant["teamId"]
@@ -298,7 +305,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             teamKills += p["kills"]
 
     wl = "won" if win else "lost"
-    debugPrint(f"Match Info: patch: {patch}, kills: {kills}, deaths: {deaths}, assists: {assists}, champ: {champ}, ign: {ign}, tag: {tag}, icon: {icon}, win: {win}, position: {position}, creeps: {creeps}, duration: {duration}, teamkills: {teamKills}, earlyFF: {earlyFF}")
+    debugPrint(f"Match Info: patch: {patch}, kills: {kills}, deaths: {deaths}, assists: {assists}, champ: {champ}, ign: {ign}, tag: {tag}, icon: {icon}, win: {win}, position: {position}, creeps: {creeps}, duration: {duration}, minutes: {minutes}, teamkills: {teamKills}, earlyFF: {earlyFF}")
 
     if solo:
         tempAccountData[puuid]["lastSoloMatch"] = matchId
@@ -331,16 +338,18 @@ async def foundMatch(puuid, matchId, solo, channel):
             description=message,
             color=discord.Color.from_rgb(106, 212, 78) if win else discord.Color.red()
         )
-        embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{ign}-{tag}")
+        embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{str(ign).replace(' ', '%20')}-{tag}")
         embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/champion/{champ}.png")
-
+        
         embed.add_field(name="Champion", value=f"{champName(champ)}", inline=True)
         embed.add_field(name="Role", value=position.capitalize(), inline=True)
         embed.add_field(name="Queue", value="Solo/Duo" if solo else "Flex", inline=True)
 
         embed.add_field(name="Score", value=f"{kills}/{deaths}/{assists}", inline=True)
-        embed.add_field(name="CS/Min", value=f"{round(creeps / duration, 1)}", inline=True)
+        embed.add_field(name="CS/Min", value=f"{round(creeps / minutes, 1)}", inline=True)
         embed.add_field(name="KP", value=f"{round(((kills + assists) / teamKills) * 100, 1)}%", inline=True)
+
+        embed.set_footer(text=f"⏱️{int(duration / 60):02}:{duration % 60:02} · Patch {patch[:-2]}")
         await channel.send(embed=embed)
         debugPrint("Game message sent!")
 
@@ -361,7 +370,7 @@ async def my_repeating_task():
                 if match !=tempAccountData[puuid]["lastFlexMatch"]:
                     await foundMatch(puuid, match, False, channel)
             
-            time = datetime.datetime.now()
+            time = datetime.now(ZoneInfo("America/New_York"))
             
             if time.hour >= 4 and time.date() != startingDay.date():
                 debugPrint("Starting 24 Hour LP Update")
