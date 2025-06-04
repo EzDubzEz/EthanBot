@@ -55,9 +55,7 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0]}
-    if puuid == "NE5b7RJQ5rzGyvnMQzB8VSqdhXYxTaGsccoVUUEDQ5Kvdkji773WmlsK0W7o64iKnfWPa9CxEGSWWw":
-        tempAccountData[puuid]["dailySoloRank"] = ("MASTER", "I", 155)
-        tempAccountData[puuid]["dailySoloWL"] = [3,4]
+    
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
@@ -397,7 +395,7 @@ async def my_repeating_task():
                         color=discord.Color.blue()
                     )
                     for a,b in solos:
-                        embed.add_field(name=a, value=b)
+                        embed.add_field(name=a, value=b, inline=False)
                     await channel.send(embed=embed)
                     debugPrint("Successfully listed solo diffs")
                 flexes = []
@@ -422,7 +420,7 @@ async def my_repeating_task():
                         color=discord.Color.blue()
                     )
                     for a,b in flexes:
-                        embed.add_field(name=a, value=b)
+                        embed.add_field(name=a, value=b, inline=False)
                     await channel.send(embed=embed)
                     debugPrint("Successfully listed flex diffs")
 
