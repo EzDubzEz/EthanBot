@@ -179,7 +179,7 @@ async def leaderboard(interaction: discord.Interaction):
     for account in accounts:
         rank = RiotAPI.getRank(account[3], "RANKED_SOLO_5x5")
         ranks.append((lpMath(("IRON","IV",0), rank), rank, account))
-    ranks.sort()
+    ranks.sort(reverse=True)
     for i, rankThing in enumerate(ranks, 1):
         embed.add_field(name=f"{ordinal(i)}:", value=f"{rankThing[2][0]}#{rankThing[2][1]} ({displayRank(rankThing[1])})", inline=False)
     await interaction.response.send_message(embed=embed)
@@ -217,9 +217,9 @@ async def help(interaction: discord.Interaction):
 def lpMath(rankOne, rankTwo):
     if rankOne == None or rankTwo == None:
         return 0
-    metalToNumber = {"IRON": 0, "BRONZE": 400, "SILVER": 800, "GOLD": 1200, "PLATINUM": 1600, "EMERALD": 2000, "DIAMOND": 2400, "MASTER": 2800, "GRANDMASTER": 2800, "CHALLENGER": 2800}
+    metalToNumber = {"IRON": 0, "BRONZE": 400, "SILVER": 800, "GOLD": 1200, "PLATINUM": 1600, "EMERALD": 2000, "DIAMOND": 2400, "MASTER": 2500, "GRANDMASTER": 2500, "CHALLENGER": 2500}
     numberToNumber = {"IV": 0, "III": 100, "II": 200, "I": 300}
-    return (metalToNumber[rankOne[0]] + numberToNumber[rankOne[1]] + rankOne[2]) - (metalToNumber[rankTwo[0]] + numberToNumber[rankTwo[1]] + rankTwo[2])
+    return (metalToNumber[rankTwo[0]] + numberToNumber[rankTwo[1]] + rankTwo[2]) - (metalToNumber[rankOne[0]] + numberToNumber[rankOne[1]] + rankOne[2])
 
 def displayRank(rank):
     if rank == None:
