@@ -326,7 +326,7 @@ async def foundMatch(puuid, matchId, solo, channel):
                 tempAccountData[puuid]["dailyFlexWL"][0] += 1
             else:
                 tempAccountData[puuid]["dailyFlexWL"][1] += 1
-        message = f"**{ign}#{tag}** just {wl} {lpdiff} LP! ({displayRank(newRank)})"
+        message = f"{ign} just {wl} {lpdiff} LP! ({displayRank(newRank)})"
 
     if (solo or persistence["flex"]) and not earlyFF:
         debugPrint("Attempting to send game message")
@@ -381,9 +381,8 @@ async def my_repeating_task():
                     lpDiff = lpMath(oldRank, newRank)
                     wl = tempAccountData[puuid]["dailySoloWL"]
                     if lpDiff != 0 or wl != [0,0]:
-                        name = account[0]
                         plusMinus = "+" if lpDiff >= 0 else "-"
-                        one = f"{name}: {plusMinus}{abs(lpDiff)} LP"
+                        one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
                         two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
                         solos.append((one, two))
                     tempAccountData[puuid]["dailySoloRank"] = newRank
@@ -406,9 +405,8 @@ async def my_repeating_task():
                     lpDiff = lpMath(oldRank, newRank)
                     wl = tempAccountData[puuid]["dailyFlexWL"]
                     if lpDiff != 0 or wl != [0,0]:
-                        name = account[0]
                         plusMinus = "+" if lpDiff >= 0 else "-"
-                        one = f"{name}: {plusMinus}{abs(lpDiff)} LP"
+                        one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
                         two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
                         flexes.append((one, two))
                     tempAccountData[puuid]["dailyFlexRank"] = newRank
@@ -416,7 +414,7 @@ async def my_repeating_task():
                 if len(flexes) and persistence["flex"]:
                     debugPrint("Attempting to list flex diffs")
                     embed = discord.Embed(
-                        title="Ranked Solo/Duo Daily Summary",
+                        title="Ranked Flex Daily Summary",
                         color=discord.Color.blue()
                     )
                     for a,b in flexes:
