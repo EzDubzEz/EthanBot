@@ -43,7 +43,7 @@ def load_persistence():
 accounts = load_accounts()
 persistence = load_persistence()
 
-# lastSoloMatch, lastFlexMatch, lastSoloRank, lastFlexRank, dailySoloRank, dailySoloWL, dailyFlexRank, dailyFlexWL
+# lastSoloMatch, lastFlexMatch, lastSoloRank, lastFlexRank, dailySoloRank, dailySoloWL, dailyFlexRank, dailyFlexWL, soloStreak
 tempAccountData = {}
 startingDay = datetime.now(ZoneInfo("America/New_York"))
 debugPrint(f"Starting Day is: {startingDay}")
@@ -54,7 +54,7 @@ def initAccountData(puuid):
     soloRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
-                                "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0]}
+                                "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0], "soloStreak": 0}
     
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
@@ -304,29 +304,43 @@ async def foundMatch(puuid, matchId, solo, channel):
 
     wl = "won" if win else "lost"
     debugPrint(f"Match Info: patch: {patch}, kills: {kills}, deaths: {deaths}, assists: {assists}, champ: {champ}, ign: {ign}, tag: {tag}, icon: {icon}, win: {win}, position: {position}, creeps: {creeps}, duration: {duration}, minutes: {minutes}, teamkills: {teamKills}, earlyFF: {earlyFF}")
-
+    streaking = False
     if solo:
         tempAccountData[puuid]["lastSoloMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
-        lpdiff = abs(lpMath(tempAccountData[puuid]["lastSoloRank"], newRank))
+        lpdiff = lpMath(tempAccountData[puuid]["lastSoloRank"], newRank)
+        if (tempAccountData[puuid]["lastSoloRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastSoloRank"][0] != newRank[0]):
+            if lpdiff > 0 :
+                wl = "**promoted** and " + wl
+            else:
+                wl = "**demoted** and " + wl
         tempAccountData[puuid]["lastSoloRank"] = newRank
         if not earlyFF:
             if win:
                 tempAccountData[puuid]["dailySoloWL"][0] += 1
+                tempAccountData[puuid]["soloStreak"] = max(1, tempAccountData[puuid]["soloStreak"]+1)
             else:
                 tempAccountData[puuid]["dailySoloWL"][1] += 1
-        message = f"{ign} just {wl} {lpdiff} LP! ({displayRank(newRank)})"
+                tempAccountData[puuid]["soloStreak"] = min(-1, tempAccountData[puuid]["soloStreak"]-1)
+            if abs(tempAccountData[puuid]["soloStreak"]) % 5 == 0:
+                        streaking = True
+        message = f"{ign} just {wl} {abs(lpdiff)} LP! ({displayRank(newRank)})"
     else:
         tempAccountData[puuid]["lastFlexMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
-        lpdiff = abs(lpMath(tempAccountData[puuid]["lastFlexRank"], newRank))
+        lpdiff = lpMath(tempAccountData[puuid]["lastFlexRank"], newRank)
+        if (tempAccountData[puuid]["lastFlexRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastFlexRank"][0] != newRank[0]):
+            if lpdiff > 0 :
+                wl = "**promoted** and " + wl
+            else:
+                wl = "**demoted** and " + wl
         tempAccountData[puuid]["lastFlexRank"] = newRank
         if not earlyFF:
             if win:
                 tempAccountData[puuid]["dailyFlexWL"][0] += 1
             else:
                 tempAccountData[puuid]["dailyFlexWL"][1] += 1
-        message = f"{ign} just {wl} {lpdiff} LP! ({displayRank(newRank)})"
+        message = f"{ign} just {wl} {abs(lpdiff)} LP! ({displayRank(newRank)})"
 
     if (solo or persistence["flex"]) and not earlyFF:
         debugPrint("Attempting to send game message")
@@ -350,6 +364,30 @@ async def foundMatch(puuid, matchId, solo, channel):
         embed.set_footer(text=f"⏱️{int(duration / 60):02}:{duration % 60:02} · Patch {patch[:-2]}")
         await channel.send(embed=embed)
         debugPrint("Game message sent!")
+        if streaking:
+            if tempAccountData[puuid]["soloStreak"] > 0:
+                debugPrint(f"Attempting to win streak post for player: {puuid} with streak: {tempAccountData[puuid]['soloStreak']}")
+                embed = discord.Embed(
+                    title=f"{account[0]} has reached a win streak of {tempAccountData[puuid]['soloStreak']}",
+                    description="The Rift isn’t ready. Keep it going!",
+                    color=discord.Color.from_rgb(106, 212, 78)
+                )
+                embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{str(ign).replace(' ', '%20')}-{tag}")
+                embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/6609.png")
+
+                await channel.send(embed=embed)
+                pass
+            else:
+                debugPrint(f"Attempting to loss streak post for player: {puuid} with streak: {tempAccountData[puuid]['soloStreak']}")
+                embed = discord.Embed(
+                    title=f"{account[0]} has reached a loss streak of {abs(tempAccountData[puuid]['soloStreak'])}",
+                    description="Legends fall. Kings crumble. You? You walked up like a boss and respawned like a minion.",
+                    color=discord.Color.red()
+                )
+                embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{str(ign).replace(' ', '%20')}-{tag}")
+                embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/6611.png")
+
+                await channel.send(embed=embed)
 
 
 @tasks.loop(minutes=2)
