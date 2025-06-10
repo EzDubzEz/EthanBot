@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv()
 import os
 import RiotAPI
 
