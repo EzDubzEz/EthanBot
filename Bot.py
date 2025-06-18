@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv()
 import os
 import RiotAPI
 
@@ -368,7 +370,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             if tempAccountData[puuid]["soloStreak"] > 0:
                 debugPrint(f"Attempting to win streak post for player: {puuid} with streak: {tempAccountData[puuid]['soloStreak']}")
                 embed = discord.Embed(
-                    title=f"{account[0]} has reached a win streak of {tempAccountData[puuid]['soloStreak']}",
+                    title=f"{ign} has reached a win streak of {tempAccountData[puuid]['soloStreak']}",
                     description="The Rift isn’t ready. Keep it going!",
                     color=discord.Color.from_rgb(106, 212, 78)
                 )
@@ -380,7 +382,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             else:
                 debugPrint(f"Attempting to loss streak post for player: {puuid} with streak: {tempAccountData[puuid]['soloStreak']}")
                 embed = discord.Embed(
-                    title=f"{account[0]} has reached a loss streak of {abs(tempAccountData[puuid]['soloStreak'])}",
+                    title=f"{ign} has reached a loss streak of {abs(tempAccountData[puuid]['soloStreak'])}",
                     description="Legends fall. Kings crumble. You? You walked up like a boss and respawned like a minion.",
                     color=discord.Color.red()
                 )
