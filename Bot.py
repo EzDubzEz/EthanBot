@@ -173,6 +173,7 @@ def ordinal(n):
 @bot.tree.command(name="leaderboard", description="Shows leaderboard of currently tracked accounts")
 async def leaderboard(interaction: discord.Interaction):
     debugPrint("Attempting to show leaderboard")
+    await interaction.response.defer()
     embed = discord.Embed(
         title="Leaderboard",
         color=discord.Color.gold()
@@ -184,7 +185,7 @@ async def leaderboard(interaction: discord.Interaction):
     ranks.sort(reverse=True)
     for i, rankThing in enumerate(ranks, 1):
         embed.add_field(name=f"{ordinal(i)}:", value=f"{rankThing[2][0]}#{rankThing[2][1]} ({displayRank(rankThing[1])})", inline=False)
-    await interaction.response.send_message(embed=embed)
+    await interaction.followup.send(embed=embed)
     debugPrint("Leaderboard successfully sent\n")
 
 

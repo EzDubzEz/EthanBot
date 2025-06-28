@@ -9,7 +9,7 @@ param = {'api_key' : RIOT_API_KEY}
 def _errorHandle(url, params):
     rtn = requests.get(url, params=urlencode(params)).json()
     if type(rtn) == dict and  'status' in rtn.keys():
-        if rtn['status']['status_code'] == 429 or rtn['status']['status_code'] == 503:
+        if rtn['status']['status_code'] == 429 or rtn['status']['status_code'] == 503 or rtn['status']['status_code'] == 503:
             return _errorHandle(url, params)
         else:
             print("ERROR: ", rtn['status']['status_code'])
