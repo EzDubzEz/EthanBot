@@ -1,4 +1,4 @@
-import discord
+sshimport discord
 from discord.ext import commands, tasks
 import json
 from datetime import datetime
@@ -57,7 +57,7 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0], "soloStreak": 0}
-    
+
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
@@ -355,7 +355,7 @@ async def foundMatch(puuid, matchId, solo, channel):
         )
         embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{str(ign).replace(' ', '%20')}-{tag}")
         embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/champion/{champ}.png")
-        
+
         embed.add_field(name="Champion", value=f"{champName(champ)}", inline=True)
         embed.add_field(name="Role", value=position.capitalize(), inline=True)
         embed.add_field(name="Queue", value="Solo/Duo" if solo else "Flex", inline=True)
@@ -395,6 +395,7 @@ async def foundMatch(puuid, matchId, solo, channel):
 
 @tasks.loop(minutes=2)
 async def my_repeating_task():
+    debugPrint("Starting looping task")
     global startingDay
     if persistence["channelId"]: # If initialized
         channel = bot.get_channel(persistence["channelId"])
@@ -402,15 +403,15 @@ async def my_repeating_task():
             for account in accounts:
                 puuid = account[3]
                 match  = RiotAPI.getLatestEntry(puuid, 420)
-                debugPrint(f"account: {account[0]} with latest match: {match}")
+                # debugPrint(f"account: {account[0]} with latest match: {match}")
                 if match != tempAccountData[puuid]["lastSoloMatch"]:
                     await foundMatch(puuid, match, True, channel)
                 match  = RiotAPI.getLatestEntry(puuid, 440)
                 if match !=tempAccountData[puuid]["lastFlexMatch"]:
                     await foundMatch(puuid, match, False, channel)
-            
+
             time = datetime.now(ZoneInfo("America/New_York"))
-            
+
             if time.hour >= 4 and time.date() != startingDay.date():
                 debugPrint("Starting 24 Hour LP Update")
                 startingDay = time
@@ -462,5 +463,6 @@ async def my_repeating_task():
                         embed.add_field(name=a, value=b, inline=False)
                     await channel.send(embed=embed)
                     debugPrint("Successfully listed flex diffs")
+    debugPrint("Successfully ended loop task")
 
 bot.run(DISCORD_TOKEN)
