@@ -1,4 +1,4 @@
-sshimport discord
+import discord
 from discord.ext import commands, tasks
 import json
 from datetime import datetime
