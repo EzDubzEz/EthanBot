@@ -395,72 +395,78 @@ async def foundMatch(puuid, matchId, solo, channel):
 
 @tasks.loop(minutes=2)
 async def my_repeating_task():
-    global startingDay
-    if persistence["channelId"]: # If initialized
-        channel = bot.get_channel(persistence["channelId"])
-        if channel:
-            for account in accounts:
-                puuid = account[3]
-                match  = RiotAPI.getLatestEntry(puuid, 420)
-                debugPrint(f"account: {account[0]} with latest match: {match}")
-                if match != tempAccountData[puuid]["lastSoloMatch"]:
-                    await foundMatch(puuid, match, True, channel)
-                match  = RiotAPI.getLatestEntry(puuid, 440)
-                if match !=tempAccountData[puuid]["lastFlexMatch"]:
-                    await foundMatch(puuid, match, False, channel)
-            
-            time = datetime.now(ZoneInfo("America/New_York"))
-            
-            if time.hour >= 4 and time.date() != startingDay.date():
-                debugPrint("Starting 24 Hour LP Update")
-                startingDay = time
-                solos = []
+    try:
+        debugPrint("Starting looping task")
+        global startingDay
+        if persistence["channelId"]: # If initialized
+            channel = bot.get_channel(persistence["channelId"])
+            if channel:
                 for account in accounts:
                     puuid = account[3]
-                    newRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
-                    oldRank = tempAccountData[puuid]["dailySoloRank"]
-                    lpDiff = lpMath(oldRank, newRank)
-                    wl = tempAccountData[puuid]["dailySoloWL"]
-                    if lpDiff != 0 or wl != [0,0]:
-                        plusMinus = "+" if lpDiff >= 0 else "-"
-                        one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
-                        two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
-                        solos.append((one, two))
-                    tempAccountData[puuid]["dailySoloRank"] = newRank
-                    tempAccountData[puuid]["dailySoloWL"] = [0,0]
-                if len(solos):
-                    debugPrint("Attempting to list solo diffs")
-                    embed = discord.Embed(
-                        title="Ranked Solo/Duo Daily Summary",
-                        color=discord.Color.blue()
-                    )
-                    for a,b in solos:
-                        embed.add_field(name=a, value=b, inline=False)
-                    await channel.send(embed=embed)
-                    debugPrint("Successfully listed solo diffs")
-                flexes = []
-                for account in accounts:
-                    puuid = account[3]
-                    newRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
-                    oldRank = tempAccountData[puuid]["dailyFlexRank"]
-                    lpDiff = lpMath(oldRank, newRank)
-                    wl = tempAccountData[puuid]["dailyFlexWL"]
-                    if lpDiff != 0 or wl != [0,0]:
-                        plusMinus = "+" if lpDiff >= 0 else "-"
-                        one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
-                        two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
-                        flexes.append((one, two))
-                    tempAccountData[puuid]["dailyFlexRank"] = newRank
-                    tempAccountData[puuid]["dailyFlexWL"] = [0,0]
-                if len(flexes) and persistence["flex"]:
-                    debugPrint("Attempting to list flex diffs")
-                    embed = discord.Embed(
-                        title="Ranked Flex Daily Summary",
-                        color=discord.Color.blue()
-                    )
-                    for a,b in flexes:
-                        embed.add_field(name=a, value=b, inline=False)
-                    await channel.send(embed=embed)
-                    debugPrint("Successfully listed flex diffs")
+                    match  = RiotAPI.getLatestEntry(puuid, 420)
+                    # debugPrint(f"account: {account[0]} with latest match: {match}")
+                    if match != tempAccountData[puuid]["lastSoloMatch"]:
+                        await foundMatch(puuid, match, True, channel)
+                    match  = RiotAPI.getLatestEntry(puuid, 440)
+                    if match !=tempAccountData[puuid]["lastFlexMatch"]:
+                        await foundMatch(puuid, match, False, channel)
+                
+                time = datetime.now(ZoneInfo("America/New_York"))
+                
+                if time.hour >= 4 and time.date() != startingDay.date():
+                    debugPrint("Starting 24 Hour LP Update")
+                    solos = []
+                    for account in accounts:
+                        puuid = account[3]
+                        newRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
+                        oldRank = tempAccountData[puuid]["dailySoloRank"]
+                        lpDiff = lpMath(oldRank, newRank)
+                        wl = tempAccountData[puuid]["dailySoloWL"]
+                        if lpDiff != 0 or wl != [0,0]:
+                            plusMinus = "+" if lpDiff >= 0 else "-"
+                            one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
+                            two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
+                            solos.append((one, two))
+                        tempAccountData[puuid]["dailySoloRank"] = newRank
+                        tempAccountData[puuid]["dailySoloWL"] = [0,0]
+                    if len(solos):
+                        debugPrint("Attempting to list solo diffs")
+                        embed = discord.Embed(
+                            title="Ranked Solo/Duo Daily Summary",
+                            color=discord.Color.blue()
+                        )
+                        for a,b in solos:
+                            embed.add_field(name=a, value=b, inline=False)
+                        await channel.send(embed=embed)
+                        debugPrint("Successfully listed solo diffs")
+                    flexes = []
+                    for account in accounts:
+                        puuid = account[3]
+                        newRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
+                        oldRank = tempAccountData[puuid]["dailyFlexRank"]
+                        lpDiff = lpMath(oldRank, newRank)
+                        wl = tempAccountData[puuid]["dailyFlexWL"]
+                        if lpDiff != 0 or wl != [0,0]:
+                            plusMinus = "+" if lpDiff >= 0 else "-"
+                            one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
+                            two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
+                            flexes.append((one, two))
+                        tempAccountData[puuid]["dailyFlexRank"] = newRank
+                        tempAccountData[puuid]["dailyFlexWL"] = [0,0]
+                    if len(flexes) and persistence["flex"]:
+                        debugPrint("Attempting to list flex diffs")
+                        embed = discord.Embed(
+                            title="Ranked Flex Daily Summary",
+                            color=discord.Color.blue()
+                        )
+                        for a,b in flexes:
+                            embed.add_field(name=a, value=b, inline=False)
+                        await channel.send(embed=embed)
+                        debugPrint("Successfully listed flex diffs")
+                    startingDay = time
+        debugPrint("Successfully ended loop task")
+    except:
+        debugPrint("FOUND LOOP EXCEPTION OCCURED!!!")
+
 
 bot.run(DISCORD_TOKEN)
