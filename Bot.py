@@ -57,7 +57,7 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
                                 "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0], "soloStreak": 0}
-    
+
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
 
@@ -355,7 +355,7 @@ async def foundMatch(puuid, matchId, solo, channel):
         )
         embed.set_author(name=f"{ign}#{tag}", icon_url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/profileicon/{icon}.png", url=f"https://op.gg/lol/summoners/na/{str(ign).replace(' ', '%20')}-{tag}")
         embed.set_thumbnail(url=f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/champion/{champ}.png")
-        
+
         embed.add_field(name="Champion", value=f"{champName(champ)}", inline=True)
         embed.add_field(name="Role", value=position.capitalize(), inline=True)
         embed.add_field(name="Queue", value="Solo/Duo" if solo else "Flex", inline=True)
