@@ -312,7 +312,7 @@ async def foundMatch(puuid, matchId, solo, channel):
         tempAccountData[puuid]["lastSoloMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
         lpdiff = lpMath(tempAccountData[puuid]["lastSoloRank"], newRank)
-        if (tempAccountData[puuid]["lastSoloRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastSoloRank"][0] != newRank[0]):
+        if tempAccountData[puuid]["lastSoloRank"] != None and ((tempAccountData[puuid]["lastSoloRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastSoloRank"][0] != newRank[0])):
             if lpdiff > 0 :
                 wl = "**promoted** and " + wl
             else:
@@ -332,7 +332,7 @@ async def foundMatch(puuid, matchId, solo, channel):
         tempAccountData[puuid]["lastFlexMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
         lpdiff = lpMath(tempAccountData[puuid]["lastFlexRank"], newRank)
-        if (tempAccountData[puuid]["lastFlexRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastFlexRank"][0] != newRank[0]):
+        if tempAccountData[puuid]["lastFlexRank"] != None and ((tempAccountData[puuid]["lastFlexRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastFlexRank"][0] != newRank[0])):
             if lpdiff > 0 :
                 wl = "**promoted** and " + wl
             else:
