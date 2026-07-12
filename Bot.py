@@ -45,7 +45,7 @@ def load_persistence():
 accounts = load_accounts()
 persistence = load_persistence()
 
-# lastSoloMatch, lastFlexMatch, lastSoloRank, lastFlexRank, dailySoloRank, dailySoloWL, dailyFlexRank, dailyFlexWL, soloStreak
+# lastSoloMatch, lastFlexMatch, lastFivesMatch, lastSoloRank, lastFlexRank, lastFivesMatch, dailySoloRank, dailySoloWL, dailyFlexRank, dailyFlexWL, dailyFivesWL, dailyFivesRank, soloStreak
 tempAccountData = {}
 startingDay = datetime.now(ZoneInfo("America/New_York"))
 debugPrint(f"Starting Day is: {startingDay}")
@@ -53,10 +53,13 @@ debugPrint(f"Starting Day is: {startingDay}")
 def initAccountData(puuid):
     soloMatch = RiotAPI.getLatestEntry(puuid, 420)
     flexMatch = RiotAPI.getLatestEntry(puuid, 440)
+    fivesMatch = RiotAPI.getLatestEntry(puuid, 710)
     soloRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
-    tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastSoloRank": soloRank, "lastFlexRank": flexRank,
-                                "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0], "soloStreak": 0}
+    fivesRank = RiotAPI.getRank(puuid, "RANKED_PREMADE_5x5")
+    tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastFivesMatch": fivesMatch, "lastSoloRank": soloRank,
+        "lastFlexRank": flexRank, "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0],
+        "dailyFivesRank": fivesRank, "dailyFivesWL": [0,0], "soloStreak": 0}
 
 for account in accounts:
     initAccountData(RiotAPI.getAccount(account[0], account[1])["puuid"])
@@ -275,7 +278,7 @@ def champName(champ):
         case _:
             return champ
 
-async def foundMatch(puuid, matchId, solo, channel):
+async def foundMatch(puuid, matchId, type, channel):
     match = RiotAPI.getMatch(matchId)
     debugPrint(f"Match found with id: {matchId} for player: {puuid}")
     participant = match["info"]["participants"][match["metadata"]["participants"].index(puuid)]
@@ -308,7 +311,7 @@ async def foundMatch(puuid, matchId, solo, channel):
     wl = "won" if win else "lost"
     debugPrint(f"Match Info: patch: {patch}, kills: {kills}, deaths: {deaths}, assists: {assists}, champ: {champ}, ign: {ign}, tag: {tag}, icon: {icon}, win: {win}, position: {position}, creeps: {creeps}, duration: {duration}, minutes: {minutes}, teamkills: {teamKills}, earlyFF: {earlyFF}")
     streaking = False
-    if solo:
+    if type == "solo":
         tempAccountData[puuid]["lastSoloMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_SOLO_5x5")
         lpdiff = lpMath(tempAccountData[puuid]["lastSoloRank"], newRank)
@@ -328,7 +331,7 @@ async def foundMatch(puuid, matchId, solo, channel):
             if abs(tempAccountData[puuid]["soloStreak"]) % 5 == 0:
                         streaking = True
         message = f"{ign} just {wl} {abs(lpdiff)} LP! ({displayRank(newRank)})"
-    else:
+    elif type == "flex":
         tempAccountData[puuid]["lastFlexMatch"] = matchId
         newRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
         lpdiff = lpMath(tempAccountData[puuid]["lastFlexRank"], newRank)
@@ -344,8 +347,24 @@ async def foundMatch(puuid, matchId, solo, channel):
             else:
                 tempAccountData[puuid]["dailyFlexWL"][1] += 1
         message = f"{ign} just {wl} {abs(lpdiff)} LP! ({displayRank(newRank)})"
+    elif type == "fives":
+        tempAccountData[puuid]["lastFivesMatch"] = matchId
+        newRank = RiotAPI.getRank(puuid, "RANKED_PREMADE_5x5")
+        lpdiff = lpMath(tempAccountData[puuid]["lastFivesRank"], newRank)
+        if tempAccountData[puuid]["lastFivesRank"] != None and ((tempAccountData[puuid]["lastFivesRank"][0] != newRank[0]) or (tempAccountData[puuid]["lastFivesRank"][0] != newRank[0])):
+            if lpdiff > 0 :
+                wl = "**promoted** and " + wl
+            else:
+                wl = "**demoted** and " + wl
+        tempAccountData[puuid]["lastFivesRank"] = newRank
+        if not earlyFF:
+            if win:
+                tempAccountData[puuid]["dailyFivesWL"][0] += 1
+            else:
+                tempAccountData[puuid]["dailyFivesWL"][1] += 1
+        message = f"{ign} just {wl} {abs(lpdiff)} LP! ({displayRank(newRank)})"
 
-    if (solo or persistence["flex"]) and not earlyFF:
+    if (type == "solo" or persistence["flex"]) and not earlyFF:
         debugPrint("Attempting to send game message")
         embed = discord.Embed(
             title="Victory" if win else "Defeat",
@@ -358,7 +377,7 @@ async def foundMatch(puuid, matchId, solo, channel):
 
         embed.add_field(name="Champion", value=f"{champName(champ)}", inline=True)
         embed.add_field(name="Role", value=position.capitalize(), inline=True)
-        embed.add_field(name="Queue", value="Solo/Duo" if solo else "Flex", inline=True)
+        embed.add_field(name="Queue", value="Solo/Duo" if type == "solo" else "Flex" if type == "flex" else "Fives" if type == "fives" else "", inline=True)
 
         embed.add_field(name="Score", value=f"{kills}/{deaths}/{assists}", inline=True)
         embed.add_field(name="CS/Min", value=f"{round(creeps / minutes, 1)}", inline=True)
@@ -404,12 +423,14 @@ async def my_repeating_task():
                 for account in accounts:
                     puuid = account[3]
                     match  = RiotAPI.getLatestEntry(puuid, 420)
-                    # debugPrint(f"account: {account[0]} with latest match: {match}")
                     if match != tempAccountData[puuid]["lastSoloMatch"]:
-                        await foundMatch(puuid, match, True, channel)
+                        await foundMatch(puuid, match, "solo", channel)
                     match  = RiotAPI.getLatestEntry(puuid, 440)
                     if match !=tempAccountData[puuid]["lastFlexMatch"]:
-                        await foundMatch(puuid, match, False, channel)
+                        await foundMatch(puuid, match, "flex", channel)
+                    match  = RiotAPI.getLatestEntry(puuid, 460)
+                    if match !=tempAccountData[puuid]["lastFivesMatch"]:
+                        await foundMatch(puuid, match, "fives", channel)
                 
                 time = datetime.now(ZoneInfo("America/New_York"))
                 
@@ -460,6 +481,30 @@ async def my_repeating_task():
                             color=discord.Color.blue()
                         )
                         for a,b in flexes:
+                            embed.add_field(name=a, value=b, inline=False)
+                        await channel.send(embed=embed)
+                        debugPrint("Successfully listed flex diffs")
+                    fiveses = []
+                    for account in accounts:
+                        puuid = account[3]
+                        newRank = RiotAPI.getRank(puuid, "RANKED_PREMADE_5x5")
+                        oldRank = tempAccountData[puuid]["dailyFivesRank"]
+                        lpDiff = lpMath(oldRank, newRank)
+                        wl = tempAccountData[puuid]["dailyFivesWL"]
+                        if lpDiff != 0 or wl != [0,0]:
+                            plusMinus = "+" if lpDiff >= 0 else "-"
+                            one = f"{account[0]}#{account[1]}: {plusMinus}{abs(lpDiff)} LP"
+                            two = f"{displayRank(oldRank)} -> {displayRank(newRank)} ({wl[0] + wl[1]} game(s): {wl[0]} win(s) / {wl[1]} loss(es))"
+                            fiveses.append((one, two))
+                        tempAccountData[puuid]["dailyFivesRank"] = newRank
+                        tempAccountData[puuid]["dailyFivesWL"] = [0,0]
+                    if len(fiveses) and persistence["flex"]:
+                        debugPrint("Attempting to list fives diffs")
+                        embed = discord.Embed(
+                            title="Ranked Fives Daily Summary",
+                            color=discord.Color.blue()
+                        )
+                        for a,b in fiveses:
                             embed.add_field(name=a, value=b, inline=False)
                         await channel.send(embed=embed)
                         debugPrint("Successfully listed flex diffs")
