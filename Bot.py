@@ -58,7 +58,7 @@ def initAccountData(puuid):
     flexRank = RiotAPI.getRank(puuid, "RANKED_FLEX_SR")
     fivesRank = RiotAPI.getRank(puuid, "RANKED_PREMADE_5x5")
     tempAccountData[puuid] = {"lastSoloMatch": soloMatch, "lastFlexMatch": flexMatch, "lastFivesMatch": fivesMatch, "lastSoloRank": soloRank,
-        "lastFlexRank": flexRank, "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0],
+        "lastFlexRank": flexRank, "lastFivesRank": fivesRank, "dailySoloRank": soloRank, "dailySoloWL": [0,0], "dailyFlexRank": flexRank, "dailyFlexWL": [0,0],
         "dailyFivesRank": fivesRank, "dailyFivesWL": [0,0], "soloStreak": 0}
 
 for account in accounts:
@@ -510,7 +510,7 @@ async def my_repeating_task():
                         debugPrint("Successfully listed flex diffs")
                     startingDay = time
         debugPrint("Successfully ended loop task")
-    except:
+    except Exception as e:
         debugPrint("FOUND LOOP EXCEPTION OCCURED!!!")
 
 
