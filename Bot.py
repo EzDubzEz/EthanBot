@@ -428,7 +428,7 @@ async def my_repeating_task():
                     match  = RiotAPI.getLatestEntry(puuid, 440)
                     if match !=tempAccountData[puuid]["lastFlexMatch"]:
                         await foundMatch(puuid, match, "flex", channel)
-                    match  = RiotAPI.getLatestEntry(puuid, 460)
+                    match  = RiotAPI.getLatestEntry(puuid, 710)
                     if match !=tempAccountData[puuid]["lastFivesMatch"]:
                         await foundMatch(puuid, match, "fives", channel)
                 
