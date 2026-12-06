@@ -281,7 +281,7 @@ def champName(champ):
 async def foundMatch(puuid, matchId, type, channel):
     match = RiotAPI.getMatch(matchId)
     debugPrint(f"Match found with id: {matchId} for player: {puuid}")
-    participant = match["info"]["participants"][match["metadata"]["participants"].index(puuid)]
+    participant = next(p for p in match["info"]["participants"] if p["puuid"] == puuid)
 
     patch = ".".join(match["info"]["gameVersion"].split(".")[0:2]) + ".1"
     kills = participant["kills"]
